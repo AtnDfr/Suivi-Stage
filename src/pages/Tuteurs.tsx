@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { decouperMotsCles, peutGererPlay, playsVisibles, situationTuteur, validerFicheTuteur } from '../engine';
+import { aLeDroit, decouperMotsCles, playsAvecDroit, playsVisibles, situationTuteur, validerFicheTuteur } from '../engine';
 import type { Tuteur } from '../types';
 import { Badge, formatDate, Jauge, LIBELLES_A_COMPLETER, nomPlay, Vide } from '../components/ui';
 import type { ContextePage } from './types';
@@ -49,11 +49,12 @@ export function Tuteurs(ctx: ContextePage) {
   const [brouillon, setBrouillon] = useState<Brouillon>(VIDE);
   const [erreurs, setErreurs] = useState<string[]>([]);
 
-  const mesPlays = playsVisibles(utilisateur, donnees.plays);
-  const peutModifier = (t: Tuteur) => utilisateur.role === 'rh' || t.plays.some((p) => peutGererPlay(utilisateur, p));
+  const mesPlays = playsVisibles(utilisateur, donnees.plays, config);
+  const playsGerables = playsAvecDroit(utilisateur, 'gererTuteurs', donnees.plays, config);
+  const peutModifier = (t: Tuteur) => t.plays.some((p) => aLeDroit(utilisateur, 'gererTuteurs', config, p));
 
   const situations = donnees.tuteurs
-    .filter((t) => (utilisateur.role === 'rh' ? true : t.plays.some((p) => mesPlays.some((mp) => mp.id === p))))
+    .filter((t) => t.plays.some((p) => mesPlays.some((mp) => mp.id === p)))
     .filter((t) => playFiltre === '' || t.plays.includes(playFiltre))
     .map((t) => situationTuteur(t, donnees, config, aujourdhui))
     .filter((s) => filtre === 'tous' || s.aCompleter.length > 0)
@@ -61,7 +62,7 @@ export function Tuteurs(ctx: ContextePage) {
 
   function ouvrir(t: Tuteur | null) {
     setEnEdition(t ? t.id : 'nouveau');
-    setBrouillon(t ? versBrouillon(t) : { ...VIDE, plays: mesPlays.length === 1 && mesPlays[0] ? [mesPlays[0].id] : [] });
+    setBrouillon(t ? versBrouillon(t) : { ...VIDE, plays: playsGerables.length === 1 && playsGerables[0] ? [playsGerables[0].id] : [] });
     setErreurs([]);
   }
 
@@ -101,9 +102,11 @@ export function Tuteurs(ctx: ContextePage) {
             </option>
           ))}
         </select>
-        <button className="bouton" onClick={() => ouvrir(null)}>
-          Ajouter un tuteur
-        </button>
+        {playsGerables.length > 0 && (
+          <button className="bouton" onClick={() => ouvrir(null)}>
+            Ajouter un tuteur
+          </button>
+        )}
       </div>
 
       {enEdition !== null && (
@@ -156,12 +159,19 @@ export function Tuteurs(ctx: ContextePage) {
           </div>
           <p className="doux">Plays</p>
           <div className="ligne">
-            {mesPlays.map((p) => (
-              <label key={p.id} className="doux">
-                <input type="checkbox" checked={brouillon.plays.includes(p.id)} onChange={() => basculerPlay(p.id)} />{' '}
-                {p.nom}
-              </label>
-            ))}
+            {donnees.plays
+              .filter((p) => playsGerables.includes(p) || brouillon.plays.includes(p.id))
+              .map((p) => (
+                <label key={p.id} className="doux">
+                  <input
+                    type="checkbox"
+                    checked={brouillon.plays.includes(p.id)}
+                    disabled={!playsGerables.includes(p)}
+                    onChange={() => basculerPlay(p.id)}
+                  />{' '}
+                  {p.nom}
+                </label>
+              ))}
           </div>
           {erreurs.length > 0 && <div className="message message-erreur">{erreurs.join(' ')}</div>}
           <div className="ligne" style={{ marginTop: 12 }}>

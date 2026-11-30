@@ -1,4 +1,4 @@
-import type { Donnees, Stage, Stagiaire, Sujet, Tuteur } from '../types';
+import type { Donnees, Stage, Stagiaire, Sujet, Tuteur, Utilisateur } from '../types';
 import type { DataSource } from './DataSource';
 
 function upsert<T extends { id: string }>(liste: T[], element: T): T[] {
@@ -34,6 +34,20 @@ export class MockDataSource implements DataSource {
 
   async enregistrerStagiaire(stagiaire: Stagiaire): Promise<void> {
     this.donnees = { ...this.donnees, stagiaires: upsert(this.donnees.stagiaires, stagiaire) };
+  }
+
+  async enregistrerUtilisateur(utilisateur: Utilisateur, emailAvant?: string): Promise<void> {
+    const cle = (emailAvant ?? utilisateur.email).toLowerCase();
+    const autres = this.donnees.utilisateurs.filter((u) => u.email.toLowerCase() !== cle);
+    const index = this.donnees.utilisateurs.findIndex((u) => u.email.toLowerCase() === cle);
+    const utilisateurs = [...autres];
+    utilisateurs.splice(index === -1 ? autres.length : index, 0, utilisateur);
+    this.donnees = { ...this.donnees, utilisateurs };
+  }
+
+  async supprimerUtilisateur(email: string): Promise<void> {
+    const cle = email.toLowerCase();
+    this.donnees = { ...this.donnees, utilisateurs: this.donnees.utilisateurs.filter((u) => u.email.toLowerCase() !== cle) };
   }
 
   nouvelId(prefixe: string): string {

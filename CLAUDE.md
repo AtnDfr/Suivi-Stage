@@ -6,7 +6,7 @@ Elle sera livrée en `.sppkg` (SPFx) à l'IT et installée sur un site SharePoin
 # Principe produit
 
 - Les stages s'organisent par **play** (14 plays). Les plays sont une donnée (`src/data/plays.json`, plus tard une liste SharePoint), jamais du code.
-- Un responsable de play (Play Leader) gère ses sujets et ses tuteurs. La RH attribue : un stagiaire, un sujet et un tuteur.
+- Un responsable de play (Play Leader) saisit ses sujets et gère ses tuteurs. La RH attribue : un stagiaire, un sujet et un tuteur. Un admin gère les habilitations.
 - Les données restent dans les listes SharePoint existantes. L'appli n'a pas de base propre.
 
 # Règles métier (toutes testées)
@@ -19,11 +19,17 @@ Elle sera livrée en `.sppkg` (SPFx) à l'IT et installée sur un site SharePoin
    - date de dispo ≤ date de début du stagiaire ;
    - charge < capacité.
 
-   L'expertise ne sert qu'au classement. Les tuteurs non éligibles restent affichés avec leurs motifs.
+   L'expertise ne sert qu'au classement. Seuls les éligibles sont proposés. Les tuteurs du play complets ou pas encore disponibles sont visibles sur demande, avec leur motif ; ceux hors du play ou inactifs ne sont pas montrés.
 4. **Un sujet = un stage actif. Un stagiaire = un stage actif.**
 5. **Modifier = mettre à jour la ligne** existante, jamais en ajouter une.
 6. **Convention générée** (côté CAB) : modifier le tuteur ou le sujet reste possible, mais déclenche un avertissement.
-7. **Habilitations** : la RH voit tout et attribue. Un responsable ne voit et ne gère que ses plays. C'est de l'ergonomie : la sécurité réelle reste portée par les permissions SharePoint.
+7. **Habilitations.** Un utilisateur cumule des profils. Chaque profil donne des droits, sur tous les plays ou sur ses seuls plays ; la correspondance est dans `src/data/config.json` (`profils`) :
+   - **Responsable de play** : saisie des sujets et fiches tuteur, sur ses plays.
+   - **RH** : pilotage, attribution, fiches tuteur, sur tous les plays.
+   - **Admin** : tout, y compris les habilitations.
+
+   Il doit toujours rester au moins un admin. C'est de l'ergonomie : la sécurité réelle reste portée par les permissions SharePoint.
+8. **Stagiaires** : pas d'écran de saisie. Ils viennent d'une source existante, à brancher au lot 3.
 
 # Architecture
 

@@ -69,13 +69,24 @@ export interface Stage {
   conventionGeneree: boolean;
 }
 
-export type Role = 'rh' | 'responsable';
+/** Profils attribuables à un utilisateur ; ils se cumulent. */
+export type Profil = 'admin' | 'rh' | 'responsable';
+
+/** Droits élémentaires. Chaque profil en regroupe plusieurs (voir `Config.profils`). */
+export type Droit = 'piloter' | 'attribuer' | 'gererSujets' | 'gererTuteurs' | 'administrer';
+
+export interface DefinitionProfil {
+  libelle: string;
+  droits: Droit[];
+  /** `tous` : sur tous les plays ; `sesPlays` : limité aux plays de l'utilisateur. */
+  portee: 'tous' | 'sesPlays';
+}
 
 export interface Utilisateur {
   email: string;
   nom: string;
-  role: Role;
-  /** Plays gérés (pour un responsable). Ignoré pour la RH, qui voit tout. */
+  profils: Profil[];
+  /** Plays de l'utilisateur, qui bornent les profils de portée `sesPlays`. */
   plays: PlayId[];
 }
 
@@ -86,6 +97,8 @@ export interface Config {
   joursArriveesProchaines: number;
   /** Fenêtre glissante (en jours) sur laquelle on compte les places libres des tuteurs. */
   horizonDisponibiliteJours: number;
+  /** Ce que chaque profil permet. Réglable sans toucher au code. */
+  profils: Record<Profil, DefinitionProfil>;
 }
 
 /** Instantané complet des données, tel que fourni par une source de données. */

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { decouperMotsCles, kpisPlay, peutGererPlay, playsVisibles, statutEffectifSujet, validerFicheSujet } from '../engine';
+import { aLeDroit, decouperMotsCles, kpisPlay, playsVisibles, statutEffectifSujet, validerFicheSujet } from '../engine';
 import type { StatutSujet, Sujet } from '../types';
 import { Badge, formatDate, Jauge, Kpi, LIBELLES_A_COMPLETER, LIBELLES_STATUT_STAGE, LIBELLES_STATUT_SUJET, Vide } from '../components/ui';
 import type { ContextePage } from './types';
@@ -8,7 +8,7 @@ const STATUTS_SAISIS: StatutSujet[] = ['brouillon', 'ouvert', 'cloture'];
 
 export function DashboardPlay(ctx: ContextePage & { playInitial?: string }) {
   const { donnees, config, source, utilisateur, aujourdhui, recharger } = ctx;
-  const mesPlays = playsVisibles(utilisateur, donnees.plays);
+  const mesPlays = playsVisibles(utilisateur, donnees.plays, config);
   const [playId, setPlayId] = useState(ctx.playInitial ?? mesPlays[0]?.id ?? '');
   const [titre, setTitre] = useState('');
   const [motsCles, setMotsCles] = useState('');
@@ -18,7 +18,7 @@ export function DashboardPlay(ctx: ContextePage & { playInitial?: string }) {
   if (!play) return <Vide>Aucun play rattaché à votre profil.</Vide>;
 
   const k = kpisPlay(play.id, donnees, config, aujourdhui);
-  const gerable = peutGererPlay(utilisateur, play.id);
+  const gerable = aLeDroit(utilisateur, 'gererSujets', config, play.id);
   const sujets = donnees.sujets.filter((s) => s.playId === play.id);
   const placesLibres = k.tuteurs.reduce((n, t) => n + t.placesLibres, 0);
 

@@ -47,8 +47,10 @@ export function donneesDemo(aujourdhui: DateISO): Donnees {
       { id: 'st4', stagiaireId: 'g', sujetId: 'su4', tuteurId: 't3', statut: 'propose', conventionGeneree: false },
     ],
     utilisateurs: [
-      { email: 'rh.demo@exemple.fr', nom: 'RH (démo)', role: 'rh', plays: [] },
-      { email: 'responsable.demo@exemple.fr', nom: 'Responsable de play (démo)', role: 'responsable', plays: ['agent-security', 'ai-agentic-engineering'] },
+      { email: 'admin.demo@exemple.fr', nom: 'Admin (démo)', profils: ['admin'], plays: [] },
+      { email: 'rh.demo@exemple.fr', nom: 'RH (démo)', profils: ['rh'], plays: [] },
+      { email: 'responsable.demo@exemple.fr', nom: 'Responsable de play (démo)', profils: ['responsable'], plays: ['agent-security', 'ai-agentic-engineering'] },
+      { email: 'rh.responsable.demo@exemple.fr', nom: 'RH + responsable KM (démo)', profils: ['rh', 'responsable'], plays: ['km-unstructured-data'] },
     ],
   };
 }

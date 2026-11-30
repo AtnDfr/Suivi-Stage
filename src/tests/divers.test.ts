@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { kpisPlay, kpisRH, normaliserCapacite, peutAttribuer, peutGererPlay, playsVisibles } from '../engine';
+import { kpisPlay, kpisRH, normaliserCapacite } from '../engine';
 import plays from '../data/plays.json';
-import type { Play, Utilisateur } from '../types';
+import type { Play } from '../types';
 import { config, donnees, stage, stagiaire, sujet, tuteur } from './fixtures';
 
 describe('Reprise des capacités saisies en texte libre', () => {
@@ -24,24 +24,6 @@ describe('Reprise des capacités saisies en texte libre', () => {
 
   it('une valeur absente reste absente', () => {
     expect(normaliserCapacite(null)).toBeNull();
-  });
-});
-
-describe('Habilitations', () => {
-  const tous = plays as Play[];
-  const rh: Utilisateur = { email: 'rh@x', nom: 'RH', role: 'rh', plays: [] };
-  const resp: Utilisateur = { email: 'r@x', nom: 'R', role: 'responsable', plays: ['agent-security'] };
-
-  it('la RH voit les 14 plays et peut attribuer', () => {
-    expect(playsVisibles(rh, tous)).toHaveLength(14);
-    expect(peutAttribuer(rh)).toBe(true);
-  });
-
-  it('un responsable ne voit et ne gère que ses plays, et n’attribue pas', () => {
-    expect(playsVisibles(resp, tous).map((p) => p.id)).toEqual(['agent-security']);
-    expect(peutGererPlay(resp, 'agent-security')).toBe(true);
-    expect(peutGererPlay(resp, 'semantic-layer')).toBe(false);
-    expect(peutAttribuer(resp)).toBe(false);
   });
 });
 

@@ -1,5 +1,22 @@
 {
   "capaciteParDefaut": 1,
   "joursArriveesProchaines": 7,
-  "horizonDisponibiliteJours": 180
+  "horizonDisponibiliteJours": 180,
+  "profils": {
+    "responsable": {
+      "libelle": "Responsable de play",
+      "droits": ["gererSujets", "gererTuteurs"],
+      "portee": "sesPlays"
+    },
+    "rh": {
+      "libelle": "RH",
+      "droits": ["piloter", "attribuer", "gererTuteurs"],
+      "portee": "tous"
+    },
+    "admin": {
+      "libelle": "Admin",
+      "droits": ["piloter", "attribuer", "gererSujets", "gererTuteurs", "administrer"],
+      "portee": "tous"
+    }
+  }
 }

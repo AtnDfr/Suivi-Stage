@@ -1,6 +1,7 @@
+import configJson from '../data/config.json';
 import type { Config, Donnees, Stage, Stagiaire, Sujet, Tuteur } from '../types';
 
-export const config: Config = { capaciteParDefaut: 1, joursArriveesProchaines: 7, horizonDisponibiliteJours: 180 };
+export const config: Config = { ...(configJson as Config), capaciteParDefaut: 1, joursArriveesProchaines: 7, horizonDisponibiliteJours: 180 };
 
 export function tuteur(id: string, surcharge: Partial<Tuteur> = {}): Tuteur {
   return {
