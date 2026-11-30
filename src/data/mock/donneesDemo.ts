@@ -30,6 +30,8 @@ export function donneesDemo(aujourdhui: DateISO): Donnees {
       { id: 'su7', titre: 'Préparer une base documentaire « AI-ready »', description: '', playId: 'km-unstructured-data', motsCles: ['KM AI-ready'], statut: 'ouvert' },
       { id: 'su8', titre: 'Boucle agentique outillée', description: '', playId: 'harness-engineering', motsCles: ['Agentic loop'], statut: 'ouvert' },
       { id: 'su9', titre: 'Cartographie des risques agentiques', description: '', playId: 'agent-security', motsCles: [], statut: 'cloture' },
+      { id: 'su10', titre: 'Évaluer la qualité des réponses d’agents LLM', description: '', playId: 'ai-agentic-engineering', motsCles: ['Use case development'], statut: 'ouvert' },
+      { id: 'su11', titre: 'Audit des accès et identités des agents', description: '', playId: 'agent-security', motsCles: ['Identity & sécurité'], statut: 'ouvert' },
     ],
     stagiaires: [
       { id: 'a', prenom: 'Léa', nom: 'Fictif', ecole: 'École A', dateDebut: j(-60), dateFin: j(120) },

@@ -162,3 +162,38 @@ export function libelleErreur(e: ErreurAttribution): string {
       return `Tuteur non éligible : ${e.motifs.map((m) => m.code).join(', ')}.`;
   }
 }
+
+export interface PlayAvecSujets {
+  playId: string;
+  sujets: Sujet[];
+}
+
+/** Plays qui ont au moins un sujet attribuable, avec ces sujets : première étape de l'attribution. */
+export function playsAvecSujetsAttribuables(
+  donnees: Pick<Donnees, 'plays' | 'sujets' | 'stages'>,
+  stageExclu?: StageId,
+): PlayAvecSujets[] {
+  const sujets = sujetsAttribuables(donnees, stageExclu);
+  return donnees.plays
+    .map((p) => ({ playId: p.id, sujets: sujets.filter((s) => s.playId === p.id) }))
+    .filter((p) => p.sujets.length > 0);
+}
+
+export interface StagiairesParEtape<T> {
+  /** Sans stage actif. */
+  aAttribuer: T[];
+  /** Stage proposé, en attente de confirmation. */
+  aConfirmer: T[];
+  /** Stage confirmé. */
+  confirmes: T[];
+}
+
+/** Range les stagiaires selon l'action qui les attend. */
+export function repartirStagiaires<T extends { id: StagiaireId }>(stagiaires: T[], stages: Stage[]): StagiairesParEtape<T> {
+  const statut = (id: StagiaireId) => stages.find((s) => s.stagiaireId === id && estActif(s))?.statut;
+  return {
+    aAttribuer: stagiaires.filter((s) => statut(s.id) === undefined),
+    aConfirmer: stagiaires.filter((s) => statut(s.id) === 'propose'),
+    confirmes: stagiaires.filter((s) => statut(s.id) === 'confirme'),
+  };
+}

@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { attribuer, changerStatut } from '../adapters/operations';
 import {
   estActif,
   evaluerTuteurs,
   libelleErreur,
   libelleMotif,
+  playsAvecSujetsAttribuables,
+  repartirStagiaires,
   repartirTuteurs,
-  sujetsAttribuables,
   validerAttribution,
   type EvaluationTuteur,
   type ResultatValidation,
@@ -111,7 +112,9 @@ export function Attribution(ctx: ContextePage) {
   const { donnees, config, source, recharger } = ctx;
   const [stagiaireId, setStagiaireId] = useState<string | null>(null);
   const [edition, setEdition] = useState(false);
+  const [playId, setPlayId] = useState('');
   const [sujetId, setSujetId] = useState('');
+  const [voirConfirmes, setVoirConfirmes] = useState(false);
   const [tuteurId, setTuteurId] = useState('');
   const [voirIndispo, setVoirIndispo] = useState(false);
   const [retour, setRetour] = useState<{ ton: 'ok' | 'erreur'; texte: string } | null>(null);
@@ -119,17 +122,14 @@ export function Attribution(ctx: ContextePage) {
   const stageActif = (s: Stagiaire): Stage | undefined =>
     donnees.stages.find((st) => st.stagiaireId === s.id && estActif(st));
 
-  const aAttribuer = donnees.stagiaires.filter((s) => stageActif(s) === undefined);
-  const attribues = donnees.stagiaires.filter((s) => stageActif(s) !== undefined);
+  const { aAttribuer, aConfirmer, confirmes } = repartirStagiaires(donnees.stagiaires, donnees.stages);
   const stagiaire = donnees.stagiaires.find((s) => s.id === stagiaireId);
   const stage = stagiaire === undefined ? undefined : stageActif(stagiaire);
   const stageExclu = edition ? stage?.id : undefined;
 
-  const sujetsProposes = useMemo(() => {
-    const libres = sujetsAttribuables(donnees, stageExclu);
-    const actuel = edition && stage ? donnees.sujets.find((s) => s.id === stage.sujetId) : undefined;
-    return actuel && !libres.includes(actuel) ? [actuel, ...libres] : libres;
-  }, [donnees, stageExclu, edition, stage]);
+  // Étape 1 : les plays qui ont encore un sujet libre ; étape 2 : les sujets libres du play choisi.
+  const playsOuverts = playsAvecSujetsAttribuables(donnees, stageExclu);
+  const sujetsDuPlay = playsOuverts.find((p) => p.playId === playId)?.sujets ?? [];
 
   const sujet = donnees.sujets.find((s) => s.id === sujetId);
   const { eligibles, indisponiblesDuPlay } = repartirTuteurs(
@@ -147,6 +147,7 @@ export function Attribution(ctx: ContextePage) {
   function choisirStagiaire(s: Stagiaire) {
     setStagiaireId(s.id);
     setEdition(false);
+    setPlayId('');
     setSujetId('');
     setTuteurId('');
     setRetour(null);
@@ -155,6 +156,7 @@ export function Attribution(ctx: ContextePage) {
   function commencerEdition() {
     if (!stage) return;
     setEdition(true);
+    setPlayId(donnees.sujets.find((s) => s.id === stage.sujetId)?.playId ?? '');
     setSujetId(stage.sujetId);
     setTuteurId(stage.tuteurId);
     setRetour(null);
@@ -166,6 +168,7 @@ export function Attribution(ctx: ContextePage) {
     if (r.ok) {
       setRetour({ ton: 'ok', texte: edition ? 'Stage mis à jour.' : 'Stage créé (statut : proposé).' });
       setEdition(false);
+      setPlayId('');
       setSujetId('');
       setTuteurId('');
     } else {
@@ -202,14 +205,26 @@ export function Attribution(ctx: ContextePage) {
   return (
     <section>
       <h2>Attribution</h2>
-      <p className="sous-titre">Choisir un stagiaire, puis un sujet libre : les tuteurs sont filtrés et classés.</p>
+      <p className="sous-titre">Choisir un stagiaire, puis un play et un de ses sujets libres : les tuteurs disponibles sont proposés.</p>
 
       <div className="etapes">
         <div>
           <h3>À attribuer ({aAttribuer.length})</h3>
           {aAttribuer.length ? <ul className="liste-choix">{aAttribuer.map(ligneStagiaire)}</ul> : <Vide>Aucun.</Vide>}
-          <h3>Déjà attribués ({attribues.length})</h3>
-          <ul className="liste-choix">{attribues.map(ligneStagiaire)}</ul>
+          {aConfirmer.length > 0 && (
+            <>
+              <h3>À confirmer ({aConfirmer.length})</h3>
+              <ul className="liste-choix">{aConfirmer.map(ligneStagiaire)}</ul>
+            </>
+          )}
+          {confirmes.length > 0 && (
+            <p>
+              <button className="bouton-lien" onClick={() => setVoirConfirmes(!voirConfirmes)}>
+                {voirConfirmes ? 'Masquer' : 'Voir'} les {confirmes.length} stage(s) confirmé(s)
+              </button>
+            </p>
+          )}
+          {voirConfirmes && <ul className="liste-choix">{confirmes.map(ligneStagiaire)}</ul>}
         </div>
 
         <div>
@@ -256,37 +271,54 @@ export function Attribution(ctx: ContextePage) {
                 Du {formatDate(stagiaire.dateDebut)} au {formatDate(stagiaire.dateFin)}
               </p>
 
-              <label className="champ">
-                Sujet
-                <select
-                  value={sujetId}
-                  onChange={(e) => {
-                    setSujetId(e.target.value);
-                    setTuteurId('');
-                    setVoirIndispo(false);
-                  }}
-                >
-                  <option value="">— choisir un sujet ouvert —</option>
-                  {donnees.plays
-                    .filter((p) => sujetsProposes.some((s) => s.playId === p.id))
-                    .map((p) => (
-                      <optgroup key={p.id} label={p.nom}>
-                        {sujetsProposes
-                          .filter((s) => s.playId === p.id)
-                          .map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.titre}
-                            </option>
-                          ))}
-                      </optgroup>
+              <div className="formulaire">
+                <label className="champ">
+                  1. Play
+                  <select
+                    id="attr-play"
+                    value={playId}
+                    onChange={(e) => {
+                      setPlayId(e.target.value);
+                      setSujetId('');
+                      setTuteurId('');
+                      setVoirIndispo(false);
+                    }}
+                  >
+                    <option value="">— choisir un play —</option>
+                    {playsOuverts.map((p) => (
+                      <option key={p.playId} value={p.playId}>
+                        {nomPlay(donnees.plays, p.playId)} ({p.sujets.length} sujet{p.sujets.length > 1 ? 's' : ''})
+                      </option>
                     ))}
-                </select>
-              </label>
+                  </select>
+                </label>
+                <label className="champ">
+                  2. Sujet
+                  <select
+                    id="attr-sujet"
+                    value={sujetId}
+                    disabled={playId === ''}
+                    onChange={(e) => {
+                      setSujetId(e.target.value);
+                      setTuteurId('');
+                      setVoirIndispo(false);
+                    }}
+                  >
+                    <option value="">{playId === '' ? 'choisir d’abord un play' : '— choisir un sujet —'}</option>
+                    {sujetsDuPlay.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.titre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              {playsOuverts.length === 0 && <Vide>Aucun sujet ouvert et libre pour le moment.</Vide>}
 
               {sujet && (
                 <>
                   <h3>
-                    Tuteurs — {nomPlay(donnees.plays, sujet.playId)}
+                    3. Tuteur
                     {sujet.motsCles.length > 0 && <span className="doux"> · mots-clés : {sujet.motsCles.join(', ')}</span>}
                   </h3>
                   {eligibles.length > 0 ? (
