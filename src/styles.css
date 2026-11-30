@@ -19,7 +19,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --fond: #14121d;
     --surface: #1e1b2b;
     --texte: #ece9f6;
@@ -39,6 +39,25 @@
   }
 }
 
+:root[data-theme='dark'] {
+  --fond: #14121d;
+  --surface: #1e1b2b;
+  --texte: #ece9f6;
+  --texte-doux: #a9a3c2;
+  --bord: #332f45;
+  --accent: #a78bfa;
+  --accent-doux: #2c2543;
+  --ok: #6fd3a0;
+  --ok-fond: #17352a;
+  --alerte: #f2bd62;
+  --alerte-fond: #3b2c12;
+  --danger: #f28b82;
+  --danger-fond: #3e1d1b;
+  --info: #8ab8f0;
+  --info-fond: #1a2a40;
+  color-scheme: dark;
+}
+
 * { box-sizing: border-box; }
 
 body {
@@ -54,7 +73,9 @@ header.entete {
   gap: 12px 24px;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 24px;
+  padding-block: 12px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
   background: var(--surface);
   border-bottom: 1px solid var(--bord);
 }
@@ -74,7 +95,13 @@ nav.onglets button {
 }
 nav.onglets button[aria-current='page'] { background: var(--accent-doux); color: var(--accent); font-weight: 600; }
 
-main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 48px; }
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
 
 h2 { font-size: 20px; margin: 0 0 4px; }
 h3 { font-size: 15px; margin: 24px 0 8px; }
