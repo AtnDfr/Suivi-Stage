@@ -5,8 +5,10 @@ import {
   evaluerTuteurs,
   libelleErreur,
   libelleMotif,
+  repartirTuteurs,
   sujetsAttribuables,
   validerAttribution,
+  type EvaluationTuteur,
   type ResultatValidation,
 } from '../engine';
 import type { Stage, Stagiaire } from '../types';
@@ -40,12 +42,78 @@ function Avertissements({ resultat }: { resultat: ResultatValidation }) {
   );
 }
 
+function TableTuteurs({
+  evaluations,
+  tuteurId,
+  choisir,
+}: {
+  evaluations: EvaluationTuteur[];
+  tuteurId: string;
+  choisir: (id: string) => void;
+}) {
+  return (
+    <div className="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th />
+            <th>Tuteur</th>
+            <th>Charge sur la période</th>
+            <th>Dispo</th>
+            <th>Expertise</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          {evaluations.map((ev) => (
+            <tr key={ev.tuteur.id} className={ev.eligible ? '' : 'grise'}>
+              <td>
+                <input
+                  type="radio"
+                  name="tuteur"
+                  aria-label={ev.tuteur.personne.nom}
+                  disabled={!ev.eligible}
+                  checked={tuteurId === ev.tuteur.id}
+                  onChange={() => choisir(ev.tuteur.id)}
+                />
+              </td>
+              <td>{ev.tuteur.personne.nom}</td>
+              <td>
+                <Jauge charge={ev.charge} capacite={ev.capacite} />
+              </td>
+              <td>{formatDate(ev.tuteur.dateDispo)}</td>
+              <td>
+                {ev.scoreExpertise > 0 && <Badge ton="ok">{ev.scoreExpertise} mot(s)-clé(s)</Badge>}
+                <span className="doux">{ev.tuteur.expertise.join(', ')}</span>
+              </td>
+              <td>
+                {ev.motifs.map((m) => (
+                  <Badge key={m.code} ton="danger">
+                    {libelleMotif(m)}
+                  </Badge>
+                ))}
+                {ev.aCompleter.map((c) => (
+                  <Badge key={c} ton="alerte">
+                    {LIBELLES_A_COMPLETER[c]} à compléter
+                  </Badge>
+                ))}
+                {ev.eligible && ev.aCompleter.length === 0 && <Badge ton="ok">Éligible</Badge>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function Attribution(ctx: ContextePage) {
   const { donnees, config, source, recharger } = ctx;
   const [stagiaireId, setStagiaireId] = useState<string | null>(null);
   const [edition, setEdition] = useState(false);
   const [sujetId, setSujetId] = useState('');
   const [tuteurId, setTuteurId] = useState('');
+  const [voirIndispo, setVoirIndispo] = useState(false);
   const [retour, setRetour] = useState<{ ton: 'ok' | 'erreur'; texte: string } | null>(null);
 
   const stageActif = (s: Stagiaire): Stage | undefined =>
@@ -64,10 +132,11 @@ export function Attribution(ctx: ContextePage) {
   }, [donnees, stageExclu, edition, stage]);
 
   const sujet = donnees.sujets.find((s) => s.id === sujetId);
-  const evaluations =
+  const { eligibles, indisponiblesDuPlay } = repartirTuteurs(
     sujet && stagiaire
       ? evaluerTuteurs(stageExclu ? { sujet, stagiaire, stageExclu } : { sujet, stagiaire }, donnees, config)
-      : [];
+      : [],
+  );
 
   const demande =
     stagiaire && sujetId && tuteurId
@@ -194,6 +263,7 @@ export function Attribution(ctx: ContextePage) {
                   onChange={(e) => {
                     setSujetId(e.target.value);
                     setTuteurId('');
+                    setVoirIndispo(false);
                   }}
                 >
                   <option value="">— choisir un sujet ouvert —</option>
@@ -219,58 +289,21 @@ export function Attribution(ctx: ContextePage) {
                     Tuteurs — {nomPlay(donnees.plays, sujet.playId)}
                     {sujet.motsCles.length > 0 && <span className="doux"> · mots-clés : {sujet.motsCles.join(', ')}</span>}
                   </h3>
-                  <div className="table-scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th />
-                          <th>Tuteur</th>
-                          <th>Charge sur la période</th>
-                          <th>Dispo</th>
-                          <th>Expertise</th>
-                          <th>Statut</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {evaluations.map((ev) => (
-                          <tr key={ev.tuteur.id} className={ev.eligible ? '' : 'grise'}>
-                            <td>
-                              <input
-                                type="radio"
-                                name="tuteur"
-                                aria-label={ev.tuteur.personne.nom}
-                                disabled={!ev.eligible}
-                                checked={tuteurId === ev.tuteur.id}
-                                onChange={() => setTuteurId(ev.tuteur.id)}
-                              />
-                            </td>
-                            <td>{ev.tuteur.personne.nom}</td>
-                            <td>
-                              <Jauge charge={ev.charge} capacite={ev.capacite} />
-                            </td>
-                            <td>{formatDate(ev.tuteur.dateDispo)}</td>
-                            <td>
-                              {ev.scoreExpertise > 0 && <Badge ton="ok">{ev.scoreExpertise} mot(s)-clé(s)</Badge>}
-                              <span className="doux">{ev.tuteur.expertise.join(', ')}</span>
-                            </td>
-                            <td>
-                              {ev.motifs.map((m) => (
-                                <Badge key={m.code} ton="danger">
-                                  {libelleMotif(m)}
-                                </Badge>
-                              ))}
-                              {ev.aCompleter.map((c) => (
-                                <Badge key={c} ton="alerte">
-                                  {LIBELLES_A_COMPLETER[c]} à compléter
-                                </Badge>
-                              ))}
-                              {ev.eligible && ev.aCompleter.length === 0 && <Badge ton="ok">Éligible</Badge>}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  {eligibles.length > 0 ? (
+                    <TableTuteurs evaluations={eligibles} tuteurId={tuteurId} choisir={setTuteurId} />
+                  ) : (
+                    <div className="message message-alerte">Aucun tuteur disponible du play pour cette période.</div>
+                  )}
+                  {indisponiblesDuPlay.length > 0 && (
+                    <p>
+                      <button className="bouton-lien" onClick={() => setVoirIndispo(!voirIndispo)}>
+                        {voirIndispo ? 'Masquer' : 'Voir'} les {indisponiblesDuPlay.length} tuteur(s) du play indisponible(s)
+                      </button>
+                    </p>
+                  )}
+                  {(voirIndispo || eligibles.length === 0) && indisponiblesDuPlay.length > 0 && (
+                    <TableTuteurs evaluations={indisponiblesDuPlay} tuteurId={tuteurId} choisir={setTuteurId} />
+                  )}
                 </>
               )}
 

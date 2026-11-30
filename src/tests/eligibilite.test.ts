@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluerTuteur, evaluerTuteurs, libelleMotif } from '../engine';
+import { evaluerTuteur, evaluerTuteurs, libelleMotif, repartirTuteurs } from '../engine';
 import { config, donnees, stagiaire, sujet, tuteur } from './fixtures';
 
 const ctx = { sujet: sujet('s1', { motsCles: ['AIOps', 'Use case development'] }), stagiaire: stagiaire('a') };
@@ -53,5 +53,21 @@ describe('Classement des tuteurs', () => {
   it('puis le nombre de places restantes', () => {
     const d = donnees({ tuteurs: [tuteur('t1', { capacite: 1 }), tuteur('t2', { capacite: 3 })] });
     expect(evaluerTuteurs(ctx, d, config).map((e) => e.tuteur.id)).toEqual(['t2', 't1']);
+  });
+});
+
+describe('Tuteurs proposés', () => {
+  it('écarte les tuteurs hors play et inactifs, met à part les indisponibles du play', () => {
+    const d = donnees({
+      tuteurs: [
+        tuteur('ok'),
+        tuteur('futur', { dateDispo: '2027-06-01' }),
+        tuteur('ailleurs', { plays: ['play-b'] }),
+        tuteur('parti', { actif: false }),
+      ],
+    });
+    const r = repartirTuteurs(evaluerTuteurs(ctx, d, config));
+    expect(r.eligibles.map((e) => e.tuteur.id)).toEqual(['ok']);
+    expect(r.indisponiblesDuPlay.map((e) => e.tuteur.id)).toEqual(['futur']);
   });
 });

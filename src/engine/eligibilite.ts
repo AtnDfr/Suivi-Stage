@@ -108,3 +108,19 @@ export function libelleMotif(motif: MotifExclusion): string {
       return `complet ${motif.charge}/${motif.capacite}`;
   }
 }
+
+export interface TuteursProposes {
+  /** Tuteurs sélectionnables, dans l'ordre de classement. */
+  eligibles: EvaluationTuteur[];
+  /** Tuteurs du play, actifs, mais complets ou pas encore disponibles : affichés sur demande, avec le motif. */
+  indisponiblesDuPlay: EvaluationTuteur[];
+}
+
+/** Les tuteurs hors du play ou inactifs ne sont pas des options : ils sont écartés. */
+export function repartirTuteurs(evaluations: EvaluationTuteur[]): TuteursProposes {
+  const pertinent = (e: EvaluationTuteur) => !e.motifs.some((m) => m.code === 'hors_play' || m.code === 'inactif');
+  return {
+    eligibles: evaluations.filter((e) => e.eligible),
+    indisponiblesDuPlay: evaluations.filter((e) => !e.eligible && pertinent(e)),
+  };
+}
