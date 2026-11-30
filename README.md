@@ -17,7 +17,7 @@ npm run typecheck  # TypeScript strict
 | Lot | Contenu | État |
 |---|---|---|
 | 1 | Modèle, moteur (capacité, éligibilité, attribution, KPI, habilitations), tests | fait |
-| 2 | Écrans sur données fictives | en cours |
+| 2 | Écrans sur données fictives : pilotage RH, attribution, dashboard play, tuteurs | fait |
 | 3 | Branchement SharePoint (mapping des colonnes, vérification du schéma) | attend l'export des listes actuelles |
 | 4 | Packaging SPFx `.sppkg` pour l'IT | attend la version SPFx autorisée |
 

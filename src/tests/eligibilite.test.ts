@@ -9,7 +9,7 @@ describe('Filtres d’éligibilité', () => {
     const ev = evaluerTuteur(tuteur('t1', { dateDispo: '2027-03-01' }), ctx, donnees(), config);
     expect(ev.eligible).toBe(false);
     expect(ev.motifs).toEqual([{ code: 'indisponible', dateDispo: '2027-03-01' }]);
-    expect(libelleMotif(ev.motifs[0]!)).toBe('disponible à partir du 2027-03-01');
+    expect(libelleMotif(ev.motifs[0]!)).toBe('disponible à partir du 01/03/2027');
   });
 
   it('accepte un tuteur disponible le jour même de l’arrivée', () => {

@@ -1,0 +1,298 @@
+import { useMemo, useState } from 'react';
+import { attribuer, changerStatut } from '../adapters/operations';
+import {
+  estActif,
+  evaluerTuteurs,
+  libelleErreur,
+  libelleMotif,
+  sujetsAttribuables,
+  validerAttribution,
+  type ResultatValidation,
+} from '../engine';
+import type { Stage, Stagiaire } from '../types';
+import {
+  Badge,
+  formatDate,
+  Jauge,
+  LIBELLES_A_COMPLETER,
+  LIBELLES_STATUT_STAGE,
+  nomPlay,
+  Vide,
+} from '../components/ui';
+import type { ContextePage } from './types';
+
+function Avertissements({ resultat }: { resultat: ResultatValidation }) {
+  return (
+    <>
+      {resultat.avertissements.map((a) =>
+        a.code === 'convention_generee' ? (
+          <div key={a.code} className="message message-alerte">
+            La convention de ce stage est déjà générée côté CAB. La modification sera enregistrée ici, mais il
+            faut la signaler au CAB.
+          </div>
+        ) : (
+          <div key={a.code} className="message message-alerte">
+            Fiche tuteur à compléter : {a.champs.map((c) => LIBELLES_A_COMPLETER[c] ?? c).join(', ')}.
+          </div>
+        ),
+      )}
+    </>
+  );
+}
+
+export function Attribution(ctx: ContextePage) {
+  const { donnees, config, source, recharger } = ctx;
+  const [stagiaireId, setStagiaireId] = useState<string | null>(null);
+  const [edition, setEdition] = useState(false);
+  const [sujetId, setSujetId] = useState('');
+  const [tuteurId, setTuteurId] = useState('');
+  const [retour, setRetour] = useState<{ ton: 'ok' | 'erreur'; texte: string } | null>(null);
+
+  const stageActif = (s: Stagiaire): Stage | undefined =>
+    donnees.stages.find((st) => st.stagiaireId === s.id && estActif(st));
+
+  const aAttribuer = donnees.stagiaires.filter((s) => stageActif(s) === undefined);
+  const attribues = donnees.stagiaires.filter((s) => stageActif(s) !== undefined);
+  const stagiaire = donnees.stagiaires.find((s) => s.id === stagiaireId);
+  const stage = stagiaire === undefined ? undefined : stageActif(stagiaire);
+  const stageExclu = edition ? stage?.id : undefined;
+
+  const sujetsProposes = useMemo(() => {
+    const libres = sujetsAttribuables(donnees, stageExclu);
+    const actuel = edition && stage ? donnees.sujets.find((s) => s.id === stage.sujetId) : undefined;
+    return actuel && !libres.includes(actuel) ? [actuel, ...libres] : libres;
+  }, [donnees, stageExclu, edition, stage]);
+
+  const sujet = donnees.sujets.find((s) => s.id === sujetId);
+  const evaluations =
+    sujet && stagiaire
+      ? evaluerTuteurs(stageExclu ? { sujet, stagiaire, stageExclu } : { sujet, stagiaire }, donnees, config)
+      : [];
+
+  const demande =
+    stagiaire && sujetId && tuteurId
+      ? { ...(stageExclu ? { stageId: stageExclu } : {}), stagiaireId: stagiaire.id, sujetId, tuteurId }
+      : undefined;
+  const apercu = demande ? validerAttribution(demande, donnees, config) : undefined;
+
+  function choisirStagiaire(s: Stagiaire) {
+    setStagiaireId(s.id);
+    setEdition(false);
+    setSujetId('');
+    setTuteurId('');
+    setRetour(null);
+  }
+
+  function commencerEdition() {
+    if (!stage) return;
+    setEdition(true);
+    setSujetId(stage.sujetId);
+    setTuteurId(stage.tuteurId);
+    setRetour(null);
+  }
+
+  async function valider() {
+    if (!demande) return;
+    const r = await attribuer(source, demande, config);
+    if (r.ok) {
+      setRetour({ ton: 'ok', texte: edition ? 'Stage mis à jour.' : 'Stage créé (statut : proposé).' });
+      setEdition(false);
+      setSujetId('');
+      setTuteurId('');
+    } else {
+      setRetour({ ton: 'erreur', texte: r.erreurs.map(libelleErreur).join(' ') });
+    }
+    await recharger();
+  }
+
+  async function statut(statut: 'confirme' | 'annule') {
+    if (!stage) return;
+    await changerStatut(source, stage.id, statut);
+    setRetour({ ton: 'ok', texte: statut === 'confirme' ? 'Stage confirmé.' : 'Stage annulé : sujet et tuteur libérés.' });
+    await recharger();
+  }
+
+  const nomTuteur = (id: string) => donnees.tuteurs.find((t) => t.id === id)?.personne.nom ?? id;
+  const titreSujet = (id: string) => donnees.sujets.find((s) => s.id === id)?.titre ?? id;
+
+  const ligneStagiaire = (s: Stagiaire) => {
+    const st = stageActif(s);
+    return (
+      <li key={s.id}>
+        <button type="button" aria-pressed={s.id === stagiaireId} onClick={() => choisirStagiaire(s)}>
+          {s.prenom} {s.nom}
+          <span className="meta">
+            Arrivée {formatDate(s.dateDebut)} · {s.ecole}
+            {st && ` · ${LIBELLES_STATUT_STAGE[st.statut]}`}
+          </span>
+        </button>
+      </li>
+    );
+  };
+
+  return (
+    <section>
+      <h2>Attribution</h2>
+      <p className="sous-titre">Choisir un stagiaire, puis un sujet libre : les tuteurs sont filtrés et classés.</p>
+
+      <div className="etapes">
+        <div>
+          <h3>À attribuer ({aAttribuer.length})</h3>
+          {aAttribuer.length ? <ul className="liste-choix">{aAttribuer.map(ligneStagiaire)}</ul> : <Vide>Aucun.</Vide>}
+          <h3>Déjà attribués ({attribues.length})</h3>
+          <ul className="liste-choix">{attribues.map(ligneStagiaire)}</ul>
+        </div>
+
+        <div>
+          {!stagiaire && <Vide>Sélectionnez un stagiaire.</Vide>}
+          {retour && <div className={`message message-${retour.ton}`}>{retour.texte}</div>}
+
+          {stagiaire && stage && !edition && (
+            <div className="carte">
+              <h3 style={{ marginTop: 0 }}>
+                {stagiaire.prenom} {stagiaire.nom}
+              </h3>
+              <p>
+                <strong>{titreSujet(stage.sujetId)}</strong>
+                <br />
+                Tuteur : {nomTuteur(stage.tuteurId)}
+              </p>
+              <p className="ligne">
+                <Badge ton={stage.statut === 'confirme' ? 'ok' : 'info'}>{LIBELLES_STATUT_STAGE[stage.statut]}</Badge>
+                {stage.conventionGeneree && <Badge ton="alerte">Convention générée</Badge>}
+              </p>
+              <div className="ligne">
+                {stage.statut === 'propose' && (
+                  <button className="bouton" onClick={() => void statut('confirme')}>
+                    Confirmer
+                  </button>
+                )}
+                <button className="bouton bouton-secondaire" onClick={commencerEdition}>
+                  Modifier
+                </button>
+                <button className="bouton bouton-secondaire" onClick={() => void statut('annule')}>
+                  Annuler le stage
+                </button>
+              </div>
+            </div>
+          )}
+
+          {stagiaire && (!stage || edition) && (
+            <div className="carte">
+              <h3 style={{ marginTop: 0 }}>
+                {edition ? 'Modifier le stage de ' : 'Attribuer un stage à '}
+                {stagiaire.prenom} {stagiaire.nom}
+              </h3>
+              <p className="doux">
+                Du {formatDate(stagiaire.dateDebut)} au {formatDate(stagiaire.dateFin)}
+              </p>
+
+              <label className="champ">
+                Sujet
+                <select
+                  value={sujetId}
+                  onChange={(e) => {
+                    setSujetId(e.target.value);
+                    setTuteurId('');
+                  }}
+                >
+                  <option value="">— choisir un sujet ouvert —</option>
+                  {donnees.plays
+                    .filter((p) => sujetsProposes.some((s) => s.playId === p.id))
+                    .map((p) => (
+                      <optgroup key={p.id} label={p.nom}>
+                        {sujetsProposes
+                          .filter((s) => s.playId === p.id)
+                          .map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.titre}
+                            </option>
+                          ))}
+                      </optgroup>
+                    ))}
+                </select>
+              </label>
+
+              {sujet && (
+                <>
+                  <h3>
+                    Tuteurs — {nomPlay(donnees.plays, sujet.playId)}
+                    {sujet.motsCles.length > 0 && <span className="doux"> · mots-clés : {sujet.motsCles.join(', ')}</span>}
+                  </h3>
+                  <div className="table-scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th />
+                          <th>Tuteur</th>
+                          <th>Charge sur la période</th>
+                          <th>Dispo</th>
+                          <th>Expertise</th>
+                          <th>Statut</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {evaluations.map((ev) => (
+                          <tr key={ev.tuteur.id} className={ev.eligible ? '' : 'grise'}>
+                            <td>
+                              <input
+                                type="radio"
+                                name="tuteur"
+                                aria-label={ev.tuteur.personne.nom}
+                                disabled={!ev.eligible}
+                                checked={tuteurId === ev.tuteur.id}
+                                onChange={() => setTuteurId(ev.tuteur.id)}
+                              />
+                            </td>
+                            <td>{ev.tuteur.personne.nom}</td>
+                            <td>
+                              <Jauge charge={ev.charge} capacite={ev.capacite} />
+                            </td>
+                            <td>{formatDate(ev.tuteur.dateDispo)}</td>
+                            <td>
+                              {ev.scoreExpertise > 0 && <Badge ton="ok">{ev.scoreExpertise} mot(s)-clé(s)</Badge>}
+                              <span className="doux">{ev.tuteur.expertise.join(', ')}</span>
+                            </td>
+                            <td>
+                              {ev.motifs.map((m) => (
+                                <Badge key={m.code} ton="danger">
+                                  {libelleMotif(m)}
+                                </Badge>
+                              ))}
+                              {ev.aCompleter.map((c) => (
+                                <Badge key={c} ton="alerte">
+                                  {LIBELLES_A_COMPLETER[c]} à compléter
+                                </Badge>
+                              ))}
+                              {ev.eligible && ev.aCompleter.length === 0 && <Badge ton="ok">Éligible</Badge>}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
+
+              {apercu && <Avertissements resultat={apercu} />}
+              {apercu && !apercu.ok && (
+                <div className="message message-erreur">{apercu.erreurs.map(libelleErreur).join(' ')}</div>
+              )}
+
+              <div className="ligne" style={{ marginTop: 12 }}>
+                <button className="bouton" disabled={!apercu?.ok} onClick={() => void valider()}>
+                  {edition ? 'Enregistrer la modification' : 'Attribuer'}
+                </button>
+                {edition && (
+                  <button className="bouton bouton-secondaire" onClick={() => setEdition(false)}>
+                    Annuler
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

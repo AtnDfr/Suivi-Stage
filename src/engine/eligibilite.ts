@@ -103,7 +103,7 @@ export function libelleMotif(motif: MotifExclusion): string {
     case 'hors_play':
       return 'hors du play du sujet';
     case 'indisponible':
-      return `disponible à partir du ${motif.dateDispo}`;
+      return `disponible à partir du ${motif.dateDispo.split('-').reverse().join('/')}`;
     case 'complet':
       return `complet ${motif.charge}/${motif.capacite}`;
   }
