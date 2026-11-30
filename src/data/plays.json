@@ -1,0 +1,73 @@
+[
+  {
+    "id": "ai-strategy-trajectory",
+    "nom": "AI Strategy & Trajectory",
+    "leaders": [{ "nom": "Côme Chatagnon" }, { "nom": "Ghislain de Pierrefeu" }]
+  },
+  {
+    "id": "business-transformation-vision",
+    "nom": "Business transformation vision",
+    "leaders": [{ "nom": "Martin Meffre" }, { "nom": "Ghislain de Pierrefeu" }, { "nom": "Antoine Bonnelli" }]
+  },
+  {
+    "id": "ai-governance-tom-risks",
+    "nom": "AI Governance, TOM & risks",
+    "leaders": [{ "nom": "Wissal Qjani" }, { "nom": "Marie Lange" }, { "nom": "Nicolas Rodrique" }]
+  },
+  {
+    "id": "ai-cost-control-finops",
+    "nom": "AI Cost control & FinOps",
+    "leaders": [{ "nom": "Faustine Agostino" }, { "nom": "Cédric Guichard" }]
+  },
+  {
+    "id": "corporate-function-agentic-transformation",
+    "nom": "Corporate function agentic transformation",
+    "leaders": [{ "nom": "Valentin Picot" }, { "nom": "Geoffroy Gardey de Soos" }]
+  },
+  {
+    "id": "agentic-customer-services-sales-marketing",
+    "nom": "Agentic Customer services, sales & marketing",
+    "leaders": [{ "nom": "Romain Sananes" }, { "nom": "Pierre Lejeune" }]
+  },
+  {
+    "id": "ai-awareness-events",
+    "nom": "AI Awareness Events",
+    "leaders": [{ "nom": "Baudouin Van Tichelen" }, { "nom": "Marion Laranthec" }]
+  },
+  {
+    "id": "ai-agentic-engineering",
+    "nom": "AI/Agentic engineering",
+    "leaders": [{ "nom": "Hugo Enderlin" }, { "nom": "Badr Achour" }]
+  },
+  {
+    "id": "agentic-platforms-architecture",
+    "nom": "Agentic platforms & architecture",
+    "leaders": [{ "nom": "Jonathan Gerardin" }, { "nom": "Yacine Ihadadene" }]
+  },
+  {
+    "id": "harness-engineering",
+    "nom": "Harness engineering",
+    "leaders": [{ "nom": "Stephan Mir" }]
+  },
+  {
+    "id": "agent-security",
+    "nom": "Agent security",
+    "leaders": [{ "nom": "Pierre Aubret" }, { "nom": "Benoit Bouffard" }]
+  },
+  {
+    "id": "km-unstructured-data",
+    "nom": "KM / Unstructured data management",
+    "leaders": [{ "nom": "Guillaume Picard" }]
+  },
+  {
+    "id": "semantic-layer",
+    "nom": "Semantic Layer",
+    "leaders": [{ "nom": "Jonathan Gerardin" }, { "nom": "Yacine Ihadadene" }]
+  },
+  {
+    "id": "ai-for-all",
+    "nom": "AI for all",
+    "leaders": [],
+    "noteLeaders": "Référents partenariats (pas de Play Leader nommé)"
+  }
+]
